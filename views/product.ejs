@@ -1,0 +1,96 @@
+<%- include('partials/header', { title: product.name }) %>
+
+<section class="product-detail-page">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="/">Home</a> <i class="fas fa-chevron-right"></i>
+      <a href="/products">Products</a> <i class="fas fa-chevron-right"></i>
+      <span><%= product.name %></span>
+    </div>
+
+    <div class="product-detail-grid">
+      <!-- Image -->
+      <div class="product-detail-img-wrap">
+        <div class="product-detail-img">
+          <img src="<%= product.image || '/images/placeholder.png' %>" alt="<%= product.name %>" onerror="this.src='/images/placeholder.png'"/>
+        </div>
+        <% if (product.badges && product.badges.length) { %>
+        <div class="product-detail-badges">
+          <% product.badges.forEach(b => { %><span class="badge badge-lg"><%= b %></span><% }) %>
+        </div>
+        <% } %>
+      </div>
+
+      <!-- Details -->
+      <div class="product-detail-info">
+        <% if (product.category) { %><div class="product-category mb-8"><%= product.category %></div><% } %>
+        <h1 class="product-detail-name"><%= product.name %></h1>
+
+        <% if (product.stockStatus === 'outofstock') { %>
+        <div class="stock-badge out">Out of Stock</div>
+        <% } else { %>
+        <div class="stock-badge in"><i class="fas fa-check-circle"></i> In Stock</div>
+        <% } %>
+
+        <% if (product.description) { %>
+        <p class="product-detail-desc"><%= product.description %></p>
+        <% } %>
+
+        <!-- Options -->
+        <% if (product.options && product.options.length) { %>
+        <div class="options-section">
+          <div class="options-label">Select Package:</div>
+          <div class="options-grid">
+            <% product.options.forEach((opt, i) => { %>
+            <button class="option-btn<%= i===0?' selected':'' %>" data-idx="<%= i %>" data-price="<%= opt.price %>" data-currency="<%= opt.currency||'USD' %>">
+              <span class="opt-label"><%= opt.label %></span>
+              <span class="opt-price">$<%= opt.price.toFixed(2) %></span>
+            </button>
+            <% }) %>
+          </div>
+        </div>
+        <% } %>
+
+        <!-- Quantity -->
+        <div class="qty-section">
+          <div class="qty-label">Quantity:</div>
+          <div class="qty-control">
+            <button class="qty-btn" id="qtyMinus"><i class="fas fa-minus"></i></button>
+            <span class="qty-val" id="qtyValue">1</span>
+            <button class="qty-btn" id="qtyPlus"><i class="fas fa-plus"></i></button>
+          </div>
+        </div>
+
+        <!-- Price display -->
+        <div class="price-display">
+          <span class="price-total-label">Total:</span>
+          <span class="price-total-val" id="totalPrice">
+            $<%= product.options && product.options.length ? product.options[0].price.toFixed(2) : '0.00' %>
+          </span>
+        </div>
+
+        <!-- Buy button -->
+        <% if (product.stockStatus !== 'outofstock') { %>
+        <button class="btn btn-primary btn-lg btn-full" id="buyNowBtn">
+          <i class="fas fa-shopping-cart"></i> Buy Now
+        </button>
+        <% } else { %>
+        <button class="btn btn-ghost btn-lg btn-full" disabled>Out of Stock</button>
+        <% } %>
+
+        <div class="payment-icons-row">
+          <i class="fab fa-bitcoin" title="Litecoin"></i>
+          <span class="text-dim text-sm">Litecoin (LTC) accepted</span>
+        </div>
+
+        <% if (product.productNotes) { %>
+        <div class="product-notes"><i class="fas fa-info-circle"></i> <%= product.productNotes %></div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script id="productData" type="application/json"><%- JSON.stringify({ _id: product._id, name: product.name, slug: product.slug, options: product.options, extraFields: product.extraFields || [] }) %></script>
+
+<%- include('partials/footer') %>

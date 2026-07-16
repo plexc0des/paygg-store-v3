@@ -1,0 +1,52 @@
+<aside class="dash-sidebar">
+  <div class="dash-sidebar-logo">
+    <a href="/" class="logo-text" style="font-size:20px">Pay<span>GG</span></a>
+    <span class="sidebar-badge">Admin</span>
+  </div>
+
+  <nav class="dash-nav">
+    <a href="/dashboard" class="dash-nav-link<%= locals.page==='dash-home'?' active':'' %>">
+      <i class="fas fa-tachometer-alt"></i> Overview
+    </a>
+    <a href="/dashboard/orders" class="dash-nav-link<%= locals.page==='dash-orders'?' active':'' %>">
+      <i class="fas fa-box"></i> Orders
+    </a>
+    <a href="/dashboard/products" class="dash-nav-link<%= locals.page==='dash-products'?' active':'' %>">
+      <i class="fas fa-th-large"></i> Products
+    </a>
+    <a href="/dashboard/users" class="dash-nav-link<%= locals.page==='dash-users'?' active':'' %>">
+      <i class="fas fa-users"></i> Users
+    </a>
+    <a href="/dashboard/discounts" class="dash-nav-link<%= locals.page==='dash-discounts'?' active':'' %>">
+      <i class="fas fa-tag"></i> Discounts
+    </a>
+    <a href="/dashboard/feedback" class="dash-nav-link<%= locals.page==='dash-feedback'?' active':'' %>">
+      <i class="fas fa-star"></i> Reviews
+    </a>
+    <a href="/dashboard/support" class="dash-nav-link<%= locals.page==='dash-support'?' active':'' %>">
+      <i class="fas fa-headset"></i> Support
+    </a>
+
+    <div class="dash-nav-divider"></div>
+
+    <a href="/dashboard/settings" class="dash-nav-link<%= locals.page==='dash-settings'?' active':'' %>">
+      <i class="fas fa-cog"></i> Settings
+    </a>
+    <a href="/dashboard/emails" class="dash-nav-link<%= locals.page==='dash-emails'?' active':'' %>">
+      <i class="fas fa-envelope"></i> Email Templates
+    </a>
+
+    <div class="dash-nav-divider"></div>
+
+    <a href="/" class="dash-nav-link" target="_blank">
+      <i class="fas fa-external-link-alt"></i> View Store
+    </a>
+    <a href="/dashboard/logout" class="dash-nav-link danger">
+      <i class="fas fa-sign-out-alt"></i> Logout
+    </a>
+  </nav>
+
+  <div class="sidebar-server-mini">
+    <span class="server-status online"><i class="fas fa-circle"></i> Server OK</span>
+  </div>
+</aside>

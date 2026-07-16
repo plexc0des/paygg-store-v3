@@ -1,0 +1,184 @@
+<%- include('partials/header', { title: '' }) %>
+
+<!-- ═══ HERO ═══════════════════════════════════════════════ -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="container">
+    <div class="hero-content">
+      <div class="hero-text">
+        <div class="hero-badge"><i class="fas fa-bolt"></i> Instant Digital Delivery</div>
+        <h1 class="hero-title">Your #1 Gaming <span class="hero-highlight">Marketplace</span></h1>
+        <p class="hero-sub">Game cards, gift cards & top-ups — delivered instantly to your inbox.</p>
+        <div class="hero-cta">
+          <a href="/products" class="btn btn-primary btn-lg"><i class="fas fa-th-large"></i> Browse Products</a>
+          <a href="/support" class="btn btn-ghost btn-lg"><i class="fas fa-headset"></i> Support</a>
+        </div>
+      </div>
+      <% if (featuredList.length) { %>
+      <div class="hero-cards">
+        <% featuredList.slice(0,3).forEach((p, i) => { %>
+        <a href="/products/<%= p.slug %>" class="hero-product-card" style="--card-delay:<%= i * 0.1 %>s">
+          <div class="hero-card-img">
+            <img src="<%= p.image || '/images/placeholder.png' %>" alt="<%= p.name %>" onerror="this.src='/images/placeholder.png'"/>
+          </div>
+          <div class="hero-card-body">
+            <% if (p.badges && p.badges.length) { %>
+            <span class="hero-card-badge"><%= p.badges[0] %></span>
+            <% } %>
+            <div class="hero-card-name"><%= p.name %></div>
+            <div class="hero-card-price">
+              From <strong>$<%= p.options && p.options.length ? p.options[0].price.toFixed(2) : '—' %></strong>
+            </div>
+          </div>
+        </a>
+        <% }) %>
+      </div>
+      <% } %>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CATEGORIES ══════════════════════════════════════════ -->
+<% if (categories.length) { %>
+<section class="categories-strip">
+  <div class="container">
+    <div class="categories-row">
+      <a href="/products" class="cat-pill active"><i class="fas fa-th"></i> All</a>
+      <% categories.forEach(cat => { %>
+      <a href="/products?cat=<%= encodeURIComponent(cat) %>" class="cat-pill"><%= cat %></a>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<!-- ═══ PRODUCTS GRID ══════════════════════════════════════ -->
+<section class="products-section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Popular Products</h2>
+        <p class="section-sub">Handpicked deals — top-rated by our community</p>
+      </div>
+      <a href="/products" class="btn btn-ghost btn-sm">View All <i class="fas fa-arrow-right"></i></a>
+    </div>
+    <% if (homeProducts.length) { %>
+    <div class="products-grid">
+      <% homeProducts.forEach(p => { %>
+      <a href="/products/<%= p.slug %>" class="product-card">
+        <div class="product-card-img">
+          <img src="<%= p.image || '/images/placeholder.png' %>" alt="<%= p.name %>" loading="lazy" onerror="this.src='/images/placeholder.png'"/>
+          <% if (p.badges && p.badges.length) { %>
+          <div class="product-badges">
+            <% p.badges.slice(0,2).forEach(b => { %><span class="badge"><%= b %></span><% }) %>
+          </div>
+          <% } %>
+          <% if (p.stockStatus === 'outofstock') { %><div class="product-out-badge">Out of Stock</div><% } %>
+        </div>
+        <div class="product-card-body">
+          <% if (p.category) { %><div class="product-category"><%= p.category %></div><% } %>
+          <div class="product-name"><%= p.name %></div>
+          <div class="product-price">
+            <span class="price-from">FROM</span>
+            <span class="price-val">$<%= p.options && p.options.length ? p.options[0].price.toFixed(2) : '—' %></span>
+            <% if (p.options && p.options.length > 0 && p.options[0].currency && p.options[0].currency !== 'USD') { %>
+            <span class="price-cur"><%= p.options[0].currency %></span>
+            <% } %>
+          </div>
+        </div>
+      </a>
+      <% }) %>
+    </div>
+    <% } else { %>
+    <div class="empty-state">
+      <i class="fas fa-box-open"></i>
+      <p>No products available yet.</p>
+      <% if (!locals.currentUser) { %>
+      <p class="text-dim">Sign in to see products available in your region.</p>
+      <% } %>
+    </div>
+    <% } %>
+  </div>
+</section>
+
+<!-- ═══ TRUST STRIP ════════════════════════════════════════ -->
+<section class="trust-strip">
+  <div class="container">
+    <div class="trust-grid">
+      <div class="trust-item">
+        <i class="fas fa-bolt"></i>
+        <div>
+          <strong>Instant Delivery</strong>
+          <span>Order confirmed within minutes</span>
+        </div>
+      </div>
+      <div class="trust-item">
+        <i class="fas fa-lock"></i>
+        <div>
+          <strong>Secure Payments</strong>
+          <span>Litecoin — encrypted checkout</span>
+        </div>
+      </div>
+      <div class="trust-item">
+        <i class="fas fa-headset"></i>
+        <div>
+          <strong>24/7 Support</strong>
+          <span>We're here when you need us</span>
+        </div>
+      </div>
+      <div class="trust-item">
+        <i class="fas fa-shield-alt"></i>
+        <div>
+          <strong>Verified Products</strong>
+          <span>100% authentic digital codes</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ REVIEWS ════════════════════════════════════════════ -->
+<% if (homeReviews.length) { %>
+<section class="reviews-section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Customer Reviews</h2>
+        <% if (reviewsTotal > 0) { %>
+        <div class="reviews-avg-wrap">
+          <div class="stars-row">
+            <% for (let i=1;i<=5;i++) { %><i class="fa<%= reviewsAvg >= i ? 's' : (reviewsAvg >= i-0.5 ? 's' : 'r') %> fa-star<%= reviewsAvg >= i ? '' : (reviewsAvg >= i-0.5 ? '-half-alt' : '') %>"></i><% } %>
+          </div>
+          <span class="reviews-avg-num"><%= reviewsAvg.toFixed(1) %> / 5</span>
+          <span class="reviews-count">(<%= reviewsTotal %> reviews)</span>
+        </div>
+        <% } %>
+      </div>
+    </div>
+    <div class="reviews-grid">
+      <% homeReviews.forEach(r => { %>
+      <div class="review-card">
+        <div class="review-header">
+          <div class="review-avatar">
+            <% if (r.avatar) { %>
+            <img src="<%= r.avatar %>" alt="<%= r.username %>"/>
+            <% } else { %>
+            <span><%= (r.username || 'U').charAt(0).toUpperCase() %></span>
+            <% } %>
+          </div>
+          <div>
+            <div class="review-username"><%= r.username || 'Customer' %></div>
+            <div class="review-stars">
+              <% for (let i=1;i<=5;i++) { %><i class="fas fa-star<%= i<=r.rating?'':'-o' %>"></i><% } %>
+            </div>
+          </div>
+        </div>
+        <p class="review-text"><%= r.comment %></p>
+      </div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<%- include('partials/footer') %>

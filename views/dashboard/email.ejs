@@ -1,0 +1,91 @@
+<%- include('../partials/header', { title: 'Email — Dashboard' }) %>
+
+<div class="dash-layout">
+  <%- include('_sidebar') %>
+  <div class="dash-content">
+    <div class="dash-header"><h1>Send Email</h1></div>
+
+    <% if (sent) { %>
+    <div class="alert alert-success"><i class="fas fa-check-circle"></i> Email sent successfully!</div>
+    <% } %>
+    <% if (error) { %>
+    <div class="alert alert-error"><i class="fas fa-exclamation-circle"></i> Error: <%= error %></div>
+    <% } %>
+
+    <div class="dash-card">
+      <form method="POST" action="/dashboard/email/send" enctype="multipart/form-data" class="email-form">
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>To</label>
+            <input type="text" name="to" required placeholder="email@example.com, other@example.com"/>
+            <small>You can enter multiple emails separated by commas</small>
+          </div>
+          <div class="form-group">
+            <label>Subject</label>
+            <input type="text" name="subject" required placeholder="Email subject"/>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Sender Name</label>
+            <input type="text" name="senderName" placeholder="PayGG"/>
+          </div>
+          <div class="form-group">
+            <label>Sender Email</label>
+            <input type="email" name="senderEmail" placeholder="noreply@paygg.gg"/>
+            <small>Leave blank to use the default email</small>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Background Color</label>
+            <input type="color" name="bgColor" value="#0f172a"/>
+          </div>
+          <div class="form-group">
+            <label>Text Color</label>
+            <input type="color" name="textColor" value="#ffffff"/>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Email Body (HTML)</label>
+          <textarea name="bodyHtml" rows="10" placeholder="<h2>Hello!</h2><p>Email content here...</p>"></textarea>
+          <small>You can write HTML directly to fully customize the appearance</small>
+        </div>
+
+        <!-- Live preview -->
+        <div class="form-group">
+          <label>Live Preview</label>
+          <div class="email-preview" id="emailPreview">
+            <p style="color:#64748b;text-align:center">Write content above to see the preview</p>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+          <i class="fas fa-paper-plane"></i> Send Email
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+const bodyHtmlInput = document.querySelector('[name="bodyHtml"]');
+const bgColorInput = document.querySelector('[name="bgColor"]');
+const textColorInput = document.querySelector('[name="textColor"]');
+const preview = document.getElementById("emailPreview");
+
+function updatePreview() {
+  preview.style.background = bgColorInput.value;
+  preview.style.color = textColorInput.value;
+  preview.innerHTML = bodyHtmlInput.value || '<p style="color:#64748b;text-align:center">Write content above</p>';
+}
+bodyHtmlInput.addEventListener("input", updatePreview);
+bgColorInput.addEventListener("input", updatePreview);
+textColorInput.addEventListener("input", updatePreview);
+</script>
+
+<%- include('../partials/footer') %>

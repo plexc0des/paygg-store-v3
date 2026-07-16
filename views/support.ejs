@@ -1,0 +1,48 @@
+<%- include('partials/header', { title: 'Support' }) %>
+
+<section style="padding:40px 0 80px">
+  <div class="container container-narrow">
+    <h1 style="font-size:clamp(24px,4vw,34px);font-weight:900;margin-bottom:8px">Support</h1>
+    <p style="font-size:13px;color:var(--text-dim);margin-bottom:32px">We're here to help with orders, payments, and account questions.</p>
+
+    <% if (error) { %>
+    <div class="alert alert-error" style="margin-bottom:24px">
+      We couldn't find that ticket. Please double check the number or contact us below.
+    </div>
+    <% } %>
+
+    <% if (ticketNum) { %>
+    <div class="alert alert-success" style="margin-bottom:24px">
+      <i class="fas fa-check-circle"></i> Your ticket <strong><%= ticketNum %></strong> was received. We'll reply by email shortly.
+    </div>
+    <% } %>
+
+    <div class="account-card" style="margin-bottom:20px">
+      <div class="account-card-body">
+        <h3 style="margin-bottom:6px">Email us</h3>
+        <p style="font-size:14px;color:var(--text-muted);margin-bottom:12px">
+          The fastest way to reach us — include your order or invoice ID if you have one.
+        </p>
+        <a class="btn btn-primary btn-sm" href="mailto:<%= settings.supportEmail || 'support@example.com' %>">
+          <i class="fas fa-envelope"></i> <%= settings.supportEmail || 'support@example.com' %>
+        </a>
+      </div>
+    </div>
+
+    <% if (settings.discordUrl) { %>
+    <div class="account-card">
+      <div class="account-card-body">
+        <h3 style="margin-bottom:6px">Join our Discord</h3>
+        <p style="font-size:14px;color:var(--text-muted);margin-bottom:12px">
+          Get live help from our team and community.
+        </p>
+        <a class="btn btn-ghost btn-sm" href="<%= settings.discordUrl %>" target="_blank" rel="noopener">
+          <i class="fab fa-discord"></i> Open Discord
+        </a>
+      </div>
+    </div>
+    <% } %>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

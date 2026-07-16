@@ -1,0 +1,191 @@
+<%- include('partials/header', { title: 'Checkout — ' + order.productName }) %>
+
+<section class="checkout-page">
+  <div class="container">
+    <div class="checkout-header">
+      <a href="/products" class="back-link"><i class="fas fa-arrow-left"></i> Back to Products</a>
+      <h1 class="checkout-title"><i class="fas fa-lock"></i> Secure Checkout</h1>
+    </div>
+
+    <div class="checkout-grid">
+      <!-- ORDER SUMMARY -->
+      <div class="checkout-card order-summary">
+        <div class="checkout-card-header">
+          <i class="fas fa-shopping-bag"></i>
+          <h2>Order Summary</h2>
+        </div>
+        <div class="order-detail-row">
+          <span class="order-label">Product</span>
+          <span class="order-val"><%= order.productName %></span>
+        </div>
+        <div class="order-detail-row">
+          <span class="order-label">Option</span>
+          <span class="order-val"><%= order.option ? order.option.label : '—' %></span>
+        </div>
+        <div class="order-detail-row">
+          <span class="order-label">Quantity</span>
+          <span class="order-val"><%= order.quantity || 1 %></span>
+        </div>
+        <div class="order-divider"></div>
+        <div class="order-detail-row total-row">
+          <span class="order-label">Total</span>
+          <span class="order-total-price"><%= order.totalPrice %> <%= order.currency || 'USD' %></span>
+        </div>
+        <div class="order-detail-row">
+          <span class="order-label">Invoice ID</span>
+          <span class="order-invoice-id"><%= order.invoiceId %></span>
+        </div>
+        <div class="order-detail-row">
+          <span class="order-label">Payment</span>
+          <span class="order-val"><i class="fab fa-bitcoin" style="color:#b8a9ff"></i> Litecoin (LTC)</span>
+        </div>
+
+        <!-- Countdown -->
+        <div class="checkout-timer-wrap">
+          <i class="fas fa-clock"></i>
+          <span>Session expires in: </span>
+          <span class="checkout-countdown" id="checkoutCountdown">60:00</span>
+        </div>
+        <div class="timer-bar-wrap"><div class="timer-bar" id="timerBar"></div></div>
+        <p class="timer-note">This checkout session expires 1 hour after order creation.</p>
+      </div>
+
+      <!-- PAYMENT -->
+      <div class="checkout-card payment-card">
+        <div class="checkout-card-header">
+          <i class="fab fa-bitcoin" style="color:#b8a9ff"></i>
+          <h2>Send Litecoin (LTC)</h2>
+        </div>
+
+        <div class="ltc-amount-box">
+          <span class="ltc-amount-label">Amount to Send</span>
+          <span class="ltc-amount-val"><%= order.totalPrice %> <%= order.currency || 'USD' %></span>
+          <span class="ltc-amount-note">Send LTC equivalent at current rate</span>
+        </div>
+
+        <div class="ltc-address-box">
+          <div class="ltc-address-label"><i class="fas fa-wallet"></i> Send to this LTC address:</div>
+          <div class="ltc-address-val" id="ltcAddress" data-address="<%= address %>"><%= address %></div>
+          <button class="btn-copy" id="copyAddressBtn" onclick="copyLtcAddress()">
+            <i class="fas fa-copy"></i> Copy Address
+          </button>
+        </div>
+
+        <div class="ltc-steps">
+          <div class="ltc-step"><span class="step-num">1</span><span>Open your LTC wallet and send the exact amount above</span></div>
+          <div class="ltc-step"><span class="step-num">2</span><span>Copy the transaction ID / hash from your wallet</span></div>
+          <div class="ltc-step"><span class="step-num">3</span><span>Paste it below and click Submit</span></div>
+        </div>
+
+        <div class="tx-form" id="txForm">
+          <label class="tx-label" for="txIdInput"><i class="fas fa-fingerprint"></i> Transaction ID / Hash</label>
+          <input type="text" id="txIdInput" class="tx-input" placeholder="Paste your transaction hash here…" autocomplete="off"/>
+          <p class="tx-note">You can find the TX hash in your wallet app under "Transaction Details".</p>
+          <button class="btn btn-primary btn-lg btn-full" id="submitTxBtn">
+            <i class="fas fa-paper-plane"></i> Submit for Review
+          </button>
+          <button class="btn btn-ghost btn-full mt-8" id="cancelOrderBtn">
+            Cancel Order
+          </button>
+        </div>
+
+        <div class="tx-success" id="txSuccess" style="display:none">
+          <div class="success-icon"><i class="fas fa-check-circle"></i></div>
+          <h3>Payment Submitted!</h3>
+          <p>We've received your transaction ID and are reviewing your payment. You'll receive an email confirmation shortly.</p>
+          <p class="tx-invoice-note">Invoice: <strong><%= order.invoiceId %></strong></p>
+          <a href="/account" class="btn btn-primary btn-full">Go to My Account</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+(function() {
+  const ORDER_ID    = "<%= order._id %>";
+  const EXPIRES_AT  = <%= expiresAt %>;
+
+  // Countdown timer
+  const countdownEl = document.getElementById("checkoutCountdown");
+  const timerBar    = document.getElementById("timerBar");
+  const totalMs     = 60 * 60 * 1000;
+
+  function updateTimer() {
+    const remaining = Math.max(0, EXPIRES_AT - Date.now());
+    const mins = Math.floor(remaining / 60000);
+    const secs = Math.floor((remaining % 60000) / 1000);
+    if (countdownEl) countdownEl.textContent = `${String(mins).padStart(2,"0")}:${String(secs).padStart(2,"0")}`;
+    const pct = (remaining / totalMs) * 100;
+    if (timerBar) {
+      timerBar.style.width = pct + "%";
+      timerBar.style.background = pct > 50 ? "var(--primary)" : pct > 20 ? "#f59e0b" : "#ef4444";
+    }
+    if (remaining === 0 && countdownEl) {
+      countdownEl.textContent = "EXPIRED";
+      document.getElementById("txForm") && (document.getElementById("txForm").style.opacity = "0.4");
+      document.getElementById("txForm") && (document.getElementById("txForm").style.pointerEvents = "none");
+    }
+  }
+  updateTimer();
+  setInterval(updateTimer, 1000);
+
+  // Copy LTC address
+  window.copyLtcAddress = function() {
+    const addr = document.getElementById("ltcAddress")?.dataset.address || "";
+    navigator.clipboard.writeText(addr).then(() => {
+      const btn = document.getElementById("copyAddressBtn");
+      if (btn) { const orig = btn.innerHTML; btn.innerHTML = '<i class="fas fa-check"></i> Copied!'; btn.style.background = "var(--green)"; setTimeout(() => { btn.innerHTML = orig; btn.style.background = ""; }, 2000); }
+    }).catch(() => {});
+  };
+
+  // Submit TX
+  const submitBtn  = document.getElementById("submitTxBtn");
+  const cancelBtn  = document.getElementById("cancelOrderBtn");
+  const txInput    = document.getElementById("txIdInput");
+  const txForm     = document.getElementById("txForm");
+  const txSuccess  = document.getElementById("txSuccess");
+
+  if (submitBtn) {
+    submitBtn.addEventListener("click", async () => {
+      const txId = (txInput?.value || "").trim();
+      if (!txId || txId.length < 4) {
+        txInput && txInput.classList.add("input-error");
+        txInput && txInput.focus();
+        return;
+      }
+      txInput && txInput.classList.remove("input-error");
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting…';
+      try {
+        const res  = await fetch("/checkout/submit-tx", { method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:`orderId=${encodeURIComponent(ORDER_ID)}&txId=${encodeURIComponent(txId)}` });
+        const data = await res.json();
+        if (data.ok) {
+          if (txForm)    txForm.style.display = "none";
+          if (txSuccess) txSuccess.style.display = "";
+        } else {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit for Review';
+          alert(data.message || "Failed to submit. Please try again.");
+        }
+      } catch {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit for Review';
+        alert("Network error. Please check your connection and try again.");
+      }
+    });
+  }
+
+  if (cancelBtn) {
+    cancelBtn.addEventListener("click", async () => {
+      if (!confirm("Are you sure you want to cancel this order?")) return;
+      try {
+        await fetch("/checkout/cancel", { method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:`orderId=${encodeURIComponent(ORDER_ID)}` });
+      } catch {}
+      window.location.href = "/products";
+    });
+  }
+})();
+</script>
+
+<%- include('partials/footer') %>

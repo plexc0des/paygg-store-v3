@@ -1,0 +1,56 @@
+<%- include('../partials/header', { title: 'Pages — Dashboard' }) %>
+<div class="dash-layout">
+  <%- include('_sidebar') %>
+  <div class="dash-content">
+    <div class="dash-header">
+      <h1 class="dash-title">Pages Content</h1>
+    </div>
+
+    <% if (typeof saved !== 'undefined' && saved) { %>
+    <div class="alert alert-success"><i class="fas fa-check-circle"></i> Pages saved successfully.</div>
+    <% } %>
+
+    <form method="POST" action="/dashboard/pages">
+      <div class="dash-card" style="margin-bottom:20px">
+        <div class="dash-card-header"><h2><i class="fas fa-file-contract" style="color:var(--primary);margin-right:6px"></i> Terms of Use</h2></div>
+        <div style="padding:20px">
+          <div class="form-group">
+            <label>Content <span style="color:var(--text-dim);font-weight:400">(supports line breaks)</span></label>
+            <textarea name="termsContent" rows="14" placeholder="Enter your Terms of Use here..."><%= settings.termsContent || '' %></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="dash-card" style="margin-bottom:20px">
+        <div class="dash-card-header"><h2><i class="fas fa-shield-alt" style="color:var(--primary);margin-right:6px"></i> Privacy Policy</h2></div>
+        <div style="padding:20px">
+          <div class="form-group">
+            <label>Content <span style="color:var(--text-dim);font-weight:400">(supports line breaks)</span></label>
+            <textarea name="privacyContent" rows="14" placeholder="Enter your Privacy Policy here..."><%= settings.privacyContent || '' %></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="dash-card" style="margin-bottom:20px">
+        <div class="dash-card-header"><h2><i class="fab fa-litecoin-sign" style="color:var(--primary);margin-right:6px"></i> Crypto Payment Settings</h2></div>
+        <div style="padding:20px">
+          <div class="form-group">
+            <label>Litecoin Address</label>
+            <input type="text" name="litecoinAddress" value="<%= settings.litecoinAddress || '' %>" placeholder="LTC address for payments"/>
+          </div>
+          <div class="form-group">
+            <label>Bitcoin Address</label>
+            <input type="text" name="bitcoinAddress" value="<%= settings.bitcoinAddress || '' %>" placeholder="BTC address (disabled for now)"/>
+          </div>
+          <div class="form-group">
+            <label>USDT Address (TRC20)</label>
+            <input type="text" name="usdtAddress" value="<%= settings.usdtAddress || '' %>" placeholder="USDT TRC20 address (disabled for now)"/>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save All Pages</button>
+    </form>
+  </div>
+</div>
+<%- include('../partials/footer') %>

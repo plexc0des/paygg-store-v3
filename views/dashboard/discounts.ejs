@@ -1,0 +1,150 @@
+<%- include('../partials/header', { title: 'Discount Codes — Dashboard' }) %>
+
+<div class="dash-layout">
+  <%- include('_sidebar') %>
+  <div class="dash-content">
+    <div class="dash-header">
+      <h1 class="dash-title">Discount Codes</h1>
+      <button class="btn btn-primary btn-sm" id="addDiscountBtn"><i class="fas fa-plus"></i> Add Code</button>
+    </div>
+
+    <% if (typeof added !== 'undefined' && added) { %>
+    <div class="alert alert-success"><i class="fas fa-check-circle"></i> Discount code created successfully.</div>
+    <% } %>
+    <% if (typeof deleted !== 'undefined' && deleted) { %>
+    <div class="alert alert-success"><i class="fas fa-check-circle"></i> Discount code deleted.</div>
+    <% } %>
+    <% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert alert-error"><i class="fas fa-exclamation-circle"></i> <%= error %></div>
+    <% } %>
+
+    <div class="dash-card">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Type</th>
+              <th>Value</th>
+              <th>Min Order</th>
+              <th>Uses</th>
+              <th>Max Uses</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% discounts.forEach(d => { %>
+            <tr>
+              <td><strong style="font-family:monospace;color:var(--primary);font-size:15px"><%= d.code %></strong></td>
+              <td><span class="status-badge" style="background:rgba(59,130,246,.1);color:#3b82f6"><%= d.type === 'percentage' ? 'Percentage %' : 'Fixed Amount' %></span></td>
+              <td><strong><%= d.type === 'percentage' ? d.value + '%' : d.value + ' ' + (d.currency || 'USD') %></strong></td>
+              <td><%= d.minOrder > 0 ? d.minOrder + ' ' + (d.currency || 'USD') : '—' %></td>
+              <td><%= d.uses || 0 %></td>
+              <td><%= d.maxUses > 0 ? d.maxUses : '∞' %></td>
+              <td>
+                <form method="POST" action="/dashboard/discounts/<%= d._id %>/toggle" style="display:inline">
+                  <button type="submit" class="status-badge <%= d.active ? 'status-completed' : 'status-failed' %>" style="cursor:pointer;border:none;background:none">
+                    <%= d.active ? 'Active' : 'Disabled' %>
+                  </button>
+                </form>
+              </td>
+              <td class="table-actions">
+                <form method="POST" action="/dashboard/discounts/<%= d._id %>/delete" style="display:inline" onsubmit="return confirm('Delete this discount code?')">
+                  <button type="submit" class="btn btn-danger btn-xs"><i class="fas fa-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+            <% }) %>
+            <% if (!discounts.length) { %>
+            <tr><td colspan="8" class="empty-row">No discount codes yet. Create your first one!</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Discount Modal -->
+<div class="modal-overlay" id="discountModalOverlay">
+  <div class="modal" id="discountModal">
+    <button class="modal-close" id="closeDiscountModal"><i class="fas fa-times"></i></button>
+    <div class="modal-icon"><i class="fas fa-tag"></i></div>
+    <h2 class="modal-title">New Discount Code</h2>
+
+    <form method="POST" action="/dashboard/discounts/add">
+      <div class="form-group">
+        <label>Discount Code</label>
+        <input type="text" name="code" required placeholder="e.g. SAVE20" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()"/>
+        <p style="font-size:11px;color:var(--text-dim);margin-top:4px">Customers will enter this at checkout</p>
+      </div>
+
+      <div class="form-grid" style="grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-group" style="margin-bottom:0">
+          <label>Discount Type</label>
+          <select name="type" id="discountType" onchange="updateDiscountLabel()">
+            <option value="percentage">Percentage (%)</option>
+            <option value="fixed">Fixed Amount</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label id="discountValueLabel">Value (%)</label>
+          <input type="number" name="value" id="discountValue" required min="0.01" step="0.01" placeholder="e.g. 20"/>
+        </div>
+      </div>
+
+      <div class="form-grid" style="grid-template-columns:1fr 1fr;gap:12px;margin-top:14px">
+        <div class="form-group" style="margin-bottom:0">
+          <label>Min. Order Amount</label>
+          <input type="number" name="minOrder" min="0" step="0.01" value="0" placeholder="0 = no minimum"/>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Max Uses</label>
+          <input type="number" name="maxUses" min="0" step="1" value="0" placeholder="0 = unlimited"/>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-top:14px">
+        <label>Currency (for fixed discounts)</label>
+        <select name="currency">
+          <option value="USD">USD</option>
+          <option value="EUR">EUR</option>
+          <option value="SAR">SAR</option>
+          <option value="TND">TND</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Description (optional)</label>
+        <input type="text" name="description" placeholder="e.g. Welcome discount for new users"/>
+      </div>
+
+      <div class="modal-actions">
+        <button type="submit" class="btn btn-primary btn-full"><i class="fas fa-plus"></i> Create Discount Code</button>
+        <button type="button" class="btn btn-ghost btn-full" id="cancelDiscountModal">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function updateDiscountLabel() {
+  const t = document.getElementById("discountType").value;
+  document.getElementById("discountValueLabel").textContent = t === "percentage" ? "Value (%)" : "Amount";
+  document.getElementById("discountValue").placeholder = t === "percentage" ? "e.g. 20" : "e.g. 5.00";
+  if (t === "percentage") {
+    document.getElementById("discountValue").max = 100;
+  } else {
+    document.getElementById("discountValue").removeAttribute("max");
+  }
+}
+
+const overlay = document.getElementById("discountModalOverlay");
+document.getElementById("addDiscountBtn").addEventListener("click", () => overlay.classList.add("active"));
+document.getElementById("closeDiscountModal").addEventListener("click", () => overlay.classList.remove("active"));
+document.getElementById("cancelDiscountModal").addEventListener("click", () => overlay.classList.remove("active"));
+overlay.addEventListener("click", e => { if (e.target === overlay) overlay.classList.remove("active"); });
+</script>
+
+<%- include('../partials/footer') %>

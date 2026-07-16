@@ -1,0 +1,161 @@
+<%- include('../partials/header', { title: 'Analytics — Dashboard' }) %>
+
+<div class="dash-layout">
+  <%- include('_sidebar') %>
+  <div class="dash-content">
+    <div class="dash-header">
+      <h1>Analytics</h1>
+      <a href="/dashboard/logout" class="btn btn-ghost btn-sm"><i class="fas fa-sign-out-alt"></i> Logout</a>
+    </div>
+
+    <!-- Stat cards -->
+    <div class="stats-grid analytics-stats-grid">
+      <div class="stat-card">
+        <i class="fas fa-sack-dollar stat-icon success"></i>
+        <div class="stat-info">
+          <span class="stat-num">$<%= stats.totalRevenue.toFixed(2) %></span>
+          <span class="stat-label">Total Revenue</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <i class="fas fa-receipt stat-icon"></i>
+        <div class="stat-info">
+          <span class="stat-num"><%= stats.totalOrders %></span>
+          <span class="stat-label">Total Orders</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <i class="fas fa-check-double stat-icon success"></i>
+        <div class="stat-info">
+          <span class="stat-num"><%= stats.completedOrders %></span>
+          <span class="stat-label">Completed Orders</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <i class="fas fa-chart-simple stat-icon"></i>
+        <div class="stat-info">
+          <span class="stat-num">$<%= stats.avgOrderValue.toFixed(2) %></span>
+          <span class="stat-label">Avg. Order Value</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <i class="fas fa-gamepad stat-icon"></i>
+        <div class="stat-info">
+          <span class="stat-num"><%= stats.totalProducts %></span>
+          <span class="stat-label">Products</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <i class="fas fa-users stat-icon"></i>
+        <div class="stat-info">
+          <span class="stat-num"><%= stats.totalUsers %></span>
+          <span class="stat-label">Registered Users</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="analytics-charts-grid">
+      <div class="dash-card">
+        <div class="dash-card-header"><h2>Revenue — Last 14 Days</h2></div>
+        <div class="chart-wrap"><canvas id="revenueChart"></canvas></div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-card-header"><h2>Orders by Status</h2></div>
+        <div class="chart-wrap chart-wrap-sm"><canvas id="statusChart"></canvas></div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-card-header"><h2>Orders — Last 14 Days</h2></div>
+        <div class="chart-wrap"><canvas id="ordersChart"></canvas></div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-card-header"><h2>New Users — Last 14 Days</h2></div>
+        <div class="chart-wrap"><canvas id="usersChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Top products -->
+    <div class="dash-card">
+      <div class="dash-card-header"><h2>Top Products by Revenue</h2></div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Product</th><th>Orders</th><th>Revenue</th></tr></thead>
+          <tbody>
+            <% topProducts.forEach(p => { %>
+            <tr>
+              <td><%= p.name %></td>
+              <td><%= p.count %></td>
+              <td>$<%= p.revenue.toFixed(2) %></td>
+            </tr>
+            <% }) %>
+            <% if (!topProducts.length) { %>
+            <tr><td colspan="3" class="empty-row">No completed orders yet</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  const dayLabels      = <%- JSON.stringify(chart.dayLabels) %>;
+  const dayRevenue     = <%- JSON.stringify(chart.dayRevenue) %>;
+  const dayOrderCounts = <%- JSON.stringify(chart.dayOrderCounts) %>;
+  const dayNewUsers    = <%- JSON.stringify(chart.dayNewUsers) %>;
+  const statusLabels   = <%- JSON.stringify(chart.statusLabels) %>;
+  const statusValues   = <%- JSON.stringify(chart.statusValues) %>;
+
+  const gridColor = "rgba(148,163,184,.12)";
+  const textColor = "#94a3b8";
+  const primary   = "#3b82f6";
+
+  if (!dayLabels.length || typeof Chart === "undefined") return;
+
+  const baseScales = {
+    x: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 10 } } },
+    y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 10 } }, beginAtZero: true },
+  };
+
+  new Chart(document.getElementById("revenueChart"), {
+    type: "line",
+    data: { labels: dayLabels, datasets: [{
+      label: "Revenue ($)", data: dayRevenue, borderColor: primary,
+      backgroundColor: "rgba(59,130,246,.15)", fill: true, tension: .35, pointRadius: 2,
+    }]},
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: baseScales },
+  });
+
+  new Chart(document.getElementById("ordersChart"), {
+    type: "bar",
+    data: { labels: dayLabels, datasets: [{
+      label: "Orders", data: dayOrderCounts, backgroundColor: "rgba(59,130,246,.55)", borderRadius: 4,
+    }]},
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: baseScales },
+  });
+
+  new Chart(document.getElementById("usersChart"), {
+    type: "bar",
+    data: { labels: dayLabels, datasets: [{
+      label: "New Users", data: dayNewUsers, backgroundColor: "rgba(59,130,246,.55)", borderRadius: 4,
+    }]},
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: baseScales },
+  });
+
+  if (statusLabels.length) {
+    new Chart(document.getElementById("statusChart"), {
+      type: "doughnut",
+      data: { labels: statusLabels, datasets: [{
+        data: statusValues,
+        backgroundColor: ["#3b82f6", "#3b82f6", "#f59e0b", "#ef4444", "#a855f7", "#64748b", "#06b6d4"],
+        borderWidth: 0,
+      }]},
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: textColor, font: { size: 11 } } } } },
+    });
+  }
+})();
+</script>
+
+<%- include('../partials/footer') %>

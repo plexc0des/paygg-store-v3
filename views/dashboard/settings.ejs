@@ -1,0 +1,227 @@
+<%- include('../partials/header', { title: 'Settings — Dashboard' }) %>
+
+<div class="dash-layout">
+  <%- include('_sidebar') %>
+  <div class="dash-content">
+    <div class="dash-header"><h1>Site Settings</h1></div>
+
+    <% if (saved) { %>
+    <div class="alert alert-success"><i class="fas fa-check-circle"></i> Settings saved successfully!</div>
+    <% } %>
+
+    <form method="POST" action="/dashboard/settings" enctype="multipart/form-data">
+
+      <!-- Meta -->
+      <div class="dash-card">
+        <div class="dash-card-header"><h2><i class="fas fa-globe"></i> Meta & SEO</h2></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Meta Title</label>
+            <input type="text" name="metaTitle" value="<%= settings.metaTitle %>"/>
+          </div>
+          <div class="form-group">
+            <label>Primary Color</label>
+            <input type="color" name="metaColor" value="<%= settings.metaColor || '#2563EB' %>"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Meta Description</label>
+          <textarea name="metaText" rows="2"><%= settings.metaText %></textarea>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Meta Logo</label>
+            <input type="file" name="metaLogo" accept="image/*"/>
+            <% if (settings.metaLogo) { %><img src="<%= settings.metaLogo %>" class="settings-img-preview"/><% } %>
+          </div>
+          <div class="form-group">
+            <label>Meta Banner (OG Image)</label>
+            <input type="file" name="metaBanner" accept="image/*"/>
+            <% if (settings.metaBanner) { %><img src="<%= settings.metaBanner %>" class="settings-img-preview"/><% } %>
+          </div>
+          <div class="form-group">
+            <label>Site Logo (Navbar/Footer)</label>
+            <input type="file" name="siteLogo" accept="image/*"/>
+            <% if (settings.siteLogo) { %><img src="<%= settings.siteLogo %>" class="settings-img-preview"/><% } %>
+          </div>
+        </div>
+      </div>
+
+      <!-- Social -->
+      <div class="dash-card">
+        <div class="dash-card-header"><h2><i class="fas fa-share-alt"></i> Social Links</h2></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label><i class="fab fa-facebook-f"></i> Facebook</label>
+            <input type="url" name="facebookUrl" value="<%= settings.facebookUrl %>"/>
+          </div>
+          <div class="form-group">
+            <label><i class="fab fa-instagram"></i> Instagram</label>
+            <input type="url" name="instagramUrl" value="<%= settings.instagramUrl %>"/>
+          </div>
+          <div class="form-group">
+            <label><i class="fas fa-envelope"></i> Support Email</label>
+            <input type="email" name="supportEmail" value="<%= settings.supportEmail %>"/>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg">
+        <i class="fas fa-save"></i> Save Settings
+      </button>
+    </form>
+
+    <!-- Partners / Trusted-by logos ────────────────────────── -->
+    <div class="dash-card">
+      <div class="dash-card-header"><h2><i class="fas fa-handshake"></i> Partners ("Trusted By" logos)</h2></div>
+      <p style="color:var(--text-muted);font-size:13px;margin:-4px 0 16px">
+        Shown on the Home page, just above the footer, under a "Trusted By:" heading.
+      </p>
+
+      <% if (settings.partners && settings.partners.length) { %>
+      <div class="partners-admin-grid">
+        <% settings.partners.forEach((p, i) => { %>
+        <div class="partners-admin-item">
+          <img src="<%= p.image %>" alt="<%= p.name %>"/>
+          <span><%= p.name || 'Partner ' + (i + 1) %></span>
+          <form method="POST" action="/dashboard/settings/partners/<%= i %>/delete" onsubmit="return confirm('Remove this partner logo?')">
+            <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+          </form>
+        </div>
+        <% }) %>
+      </div>
+      <% } else { %>
+      <p style="color:var(--text-dim);font-size:13px">No partner logos yet.</p>
+      <% } %>
+
+      <form method="POST" action="/dashboard/settings/partners" enctype="multipart/form-data" style="margin-top:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+        <div class="form-group" style="margin-bottom:0">
+          <label>Partner Name</label>
+          <input type="text" name="name" placeholder="e.g. Steam"/>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Logo Image</label>
+          <input type="file" name="logo" accept="image/*" required/>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add Partner</button>
+      </form>
+    </div>
+
+    <!-- Testimonials ("What Players Say") ────────────────────── -->
+    <div class="dash-card">
+      <div class="dash-card-header"><h2><i class="fas fa-comment-dots"></i> Customer Testimonials</h2></div>
+      <p style="color:var(--text-muted);font-size:13px;margin:-4px 0 16px">
+        Shown on the Home page under "What Players Say". Photo is optional — initials are used if you don't upload one.
+      </p>
+
+      <% if (settings.testimonials && settings.testimonials.length) { %>
+      <div class="partners-admin-grid">
+        <% settings.testimonials.forEach((t, i) => { %>
+        <div class="partners-admin-item">
+          <% if (t.photo) { %>
+          <img src="<%= t.photo %>" alt="<%= t.name %>" style="border-radius:50%;object-fit:cover"/>
+          <% } else { %>
+          <div style="width:40px;height:40px;border-radius:50%;background:rgba(59,130,246,.1);border:2px solid var(--primary);display:flex;align-items:center;justify-content:center;color:var(--primary);font-weight:800;">
+            <%= (t.name || '?').charAt(0).toUpperCase() %>
+          </div>
+          <% } %>
+          <span title="<%= t.text %>"><%= t.name %> — <%= '★'.repeat(t.rating || 5) %></span>
+          <form method="POST" action="/dashboard/settings/testimonials/<%= i %>/delete" onsubmit="return confirm('Remove this testimonial?')">
+            <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+          </form>
+        </div>
+        <% }) %>
+      </div>
+      <% } else { %>
+      <p style="color:var(--text-dim);font-size:13px">No testimonials yet — the home page will show sample reviews until you add your own.</p>
+      <% } %>
+
+      <form method="POST" action="/dashboard/settings/testimonials" enctype="multipart/form-data" style="margin-top:16px">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Customer Name</label>
+            <input type="text" name="name" placeholder="e.g. Jordan M." required/>
+          </div>
+          <div class="form-group">
+            <label>Customer Email (optional, not shown publicly)</label>
+            <input type="email" name="email" placeholder="jordan@example.com"/>
+          </div>
+          <div class="form-group">
+            <label>Rating</label>
+            <select name="rating">
+              <option value="5">5 stars</option>
+              <option value="4">4 stars</option>
+              <option value="3">3 stars</option>
+              <option value="2">2 stars</option>
+              <option value="1">1 star</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Photo (optional)</label>
+            <input type="file" name="photo" accept="image/*"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Review Text</label>
+          <textarea name="text" rows="2" placeholder="What did they say about their order?" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add Testimonial</button>
+      </form>
+    </div>
+
+    <!-- Payment Method badges (footer "We Accept") ───────────── -->
+    <div class="dash-card">
+      <div class="dash-card-header"><h2><i class="fas fa-credit-card"></i> Payment Method Badges</h2></div>
+      <p style="color:var(--text-muted);font-size:13px;margin:-4px 0 16px">
+        Shown in the footer under "We Accept". Pick a built-in icon or upload your own badge image.
+      </p>
+
+      <% if (settings.paymentMethods && settings.paymentMethods.length) { %>
+      <div class="partners-admin-grid">
+        <% settings.paymentMethods.forEach((m, i) => { %>
+        <div class="partners-admin-item">
+          <% if (m.image) { %>
+          <img src="<%= m.image %>" alt="<%= m.name %>"/>
+          <% } else { %>
+          <i class="<%= m.icon || 'fas fa-credit-card' %>" style="font-size:22px;color:var(--text-muted)"></i>
+          <% } %>
+          <span><%= m.name %></span>
+          <form method="POST" action="/dashboard/settings/payment-methods/<%= i %>/delete" onsubmit="return confirm('Remove this payment badge?')">
+            <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+          </form>
+        </div>
+        <% }) %>
+      </div>
+      <% } else { %>
+      <p style="color:var(--text-dim);font-size:13px">No custom badges yet — the footer will show default Visa / Mastercard / PayPal / Crypto badges until you add your own.</p>
+      <% } %>
+
+      <form method="POST" action="/dashboard/settings/payment-methods" enctype="multipart/form-data" style="margin-top:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+        <div class="form-group" style="margin-bottom:0">
+          <label>Method Name</label>
+          <input type="text" name="name" placeholder="e.g. Apple Pay" required/>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Built-in Icon (used if no image uploaded)</label>
+          <select name="icon">
+            <option value="fab fa-cc-visa">Visa</option>
+            <option value="fab fa-cc-mastercard">Mastercard</option>
+            <option value="fab fa-cc-paypal">PayPal</option>
+            <option value="fab fa-cc-amex">Amex</option>
+            <option value="fab fa-apple-pay">Apple Pay</option>
+            <option value="fab fa-google-pay">Google Pay</option>
+            <option value="fab fa-bitcoin">Crypto</option>
+            <option value="fas fa-credit-card">Generic Card</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Custom Badge Image (optional)</label>
+          <input type="file" name="logo" accept="image/*"/>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add Payment Badge</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

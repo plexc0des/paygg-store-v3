@@ -1,0 +1,305 @@
+<%- include('../partials/header', { title: 'Products — Dashboard' }) %>
+
+<div class="dash-layout">
+  <%- include('_sidebar') %>
+  <div class="dash-content">
+    <div class="dash-header">
+      <h1>Manage Products</h1>
+      <button class="btn btn-primary btn-sm" id="addProductBtn"><i class="fas fa-plus"></i> Add Product</button>
+    </div>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert alert-error">An error occurred while saving</div>
+    <% } %>
+
+    <div class="dash-card">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Image</th><th>Name</th><th>Options</th><th>Stock</th><th>Featured</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            <% products.forEach(p => {
+              const st = p.stockStatus || 'instock';
+            %>
+            <tr>
+              <td><img src="<%= p.image %>" class="table-thumb" onerror="this.src='/images/placeholder.png'"/></td>
+              <td><strong><%= p.name %></strong></td>
+              <td><%= p.options.length %> option(s)</td>
+              <td>
+                <span class="status-badge <%= st === 'instock' ? 'status-completed' : st === 'outofstock' ? 'status-failed' : 'status-pending' %>">
+                  <%= st === 'instock' ? 'In Stock' : st === 'outofstock' ? 'Out of Stock' : 'Restocking' %>
+                </span>
+              </td>
+              <td><%= p.featured ? '⭐' : '—' %></td>
+              <td><span class="status-badge <%= p.active ? 'status-completed' : 'status-failed' %>"><%= p.active ? 'Active' : 'Disabled' %></span></td>
+              <td class="table-actions">
+                <button class="btn btn-ghost btn-xs edit-product-btn" data-product='<%- JSON.stringify(p) %>'>
+                  <i class="fas fa-edit"></i>
+                </button>
+                <form method="POST" action="/dashboard/products/<%= p._id %>/delete" style="display:inline" onsubmit="return confirm('Delete this product?')">
+                  <button type="submit" class="btn btn-danger btn-xs"><i class="fas fa-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+            <% }) %>
+            <% if (!products.length) { %>
+            <tr><td colspan="7" class="empty-row">No products yet</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Product Modal -->
+<div class="modal-overlay" id="productModalOverlay">
+  <div class="modal modal-lg" id="productModal">
+    <button class="modal-close" id="closeProductModal"><i class="fas fa-times"></i></button>
+    <h2 class="modal-title" id="productModalTitle">Add Product</h2>
+    <form method="POST" id="productForm" enctype="multipart/form-data">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Product Name</label>
+          <input type="text" name="name" id="f_name" required placeholder="e.g. Free Fire Diamonds"/>
+        </div>
+        <div class="form-group">
+          <label>Sort Order</label>
+          <input type="number" name="sortOrder" id="f_sortOrder" value="0"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea name="description" id="f_description" rows="3"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Product Notes <span style="color:var(--text-dim);font-weight:400;font-size:11px">(shown below checkout button)</span></label>
+        <textarea name="productNotes" id="f_productNotes" rows="2"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <input type="text" name="category" id="f_category" placeholder="e.g. Game Cards, Gift Cards"/>
+      </div>
+      <div class="form-group">
+        <label>Permitted Countries <span style="color:var(--text-dim);font-weight:400;font-size:11px">(leave empty to allow everyone — only applies to logged-in customers, guests always see everything)</span></label>
+        <div class="country-picker" id="f_countryPicker">
+          <div class="country-picker-bar">
+            <input type="text" id="countrySearch" placeholder="Search countries..." autocomplete="off"/>
+            <button type="button" class="btn btn-ghost btn-xs" id="clearCountriesBtn">Clear all</button>
+          </div>
+          <div class="country-picker-selected" id="countrySelectedChips"></div>
+          <div class="country-picker-list" id="countryPickerList">
+            <% countries.forEach(c => { %>
+            <label class="country-picker-item" data-country="<%= c %>">
+              <input type="checkbox" name="permittedCountries" value="<%= c %>"/> <%= c %>
+            </label>
+            <% }) %>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Badges <span style="color:var(--text-dim);font-weight:400;font-size:11px">(comma separated)</span></label>
+        <input type="text" name="badges" id="f_badges" placeholder="e.g. Popular, Hot, New" oninput="renderBadgeColors(this.value)"/>
+      </div>
+      <div id="badgeColorsSection" style="display:none;margin-bottom:16px">
+        <p style="font-size:11px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px">Badge Colors</p>
+        <div id="badgeColorPickers" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+        <input type="hidden" name="badgeColors" id="f_badgeColors"/>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Product Image <span style="color:var(--text-dim);font-weight:400;font-size:11px">(square, 800×800px recommended)</span></label>
+          <input type="file" name="image" accept="image/*"/>
+          <img id="f_imagePreview" src="" style="display:none;max-height:80px;margin-top:8px;border-radius:8px"/>
+        </div>
+        <div class="form-group">
+          <label>Stock Status</label>
+          <select name="stockStatus" id="f_stockStatus">
+            <option value="instock">✅ In Stock</option>
+            <option value="restocking">⏳ Restocking...</option>
+            <option value="outofstock">❌ Out of Stock</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label class="checkbox-label">
+          <input type="checkbox" name="featured" id="f_featured" value="true"/> Featured
+        </label>
+        <label class="checkbox-label">
+          <input type="checkbox" name="active" id="f_active" value="true" checked/> Active
+        </label>
+      </div>
+
+      <!-- ═══ PRICE OPTIONS (USD + TND) ═══════════════════ -->
+      <div class="options-section">
+        <div class="options-header">
+          <label>Price Options</label>
+          <button type="button" class="btn btn-ghost btn-xs" id="addOptionRow"><i class="fas fa-plus"></i> Add</button>
+        </div>
+        <p style="font-size:11px;color:var(--text-dim);margin-bottom:10px">
+          Set the USD price and label for each option. Add multiple options for different tiers (e.g. 100 Diamonds, 500 Diamonds).
+        </p>
+        <div id="optionRows"></div>
+      </div>
+
+      <!-- Additional fields -->
+      <div class="options-section">
+        <div class="options-header">
+          <label>Additional Info at Checkout <span style="color:var(--text-dim);font-weight:400">(e.g. "Player ID")</span></label>
+          <button type="button" class="btn btn-ghost btn-xs" id="addExtraFieldRow"><i class="fas fa-plus"></i> Add</button>
+        </div>
+        <div id="extraFieldRows"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="submit" class="btn btn-primary">Save Product</button>
+        <button type="button" class="btn btn-ghost" id="cancelProductModal">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const overlay = document.getElementById("productModalOverlay");
+const form = document.getElementById("productForm");
+const optionRows = document.getElementById("optionRows");
+
+function addOptionRow(label="", priceUSD="") {
+  const row = document.createElement("div");
+  row.className = "option-row";
+  row.innerHTML = `
+    <input type="text" name="option_label" placeholder="e.g. 100 Diamonds" value="${label}" style="flex:2"/>
+    <div class="option-price-group">
+      <span class="option-currency-tag">USD</span>
+      <input type="number" name="option_price" placeholder="Price" step="0.01" value="${priceUSD}" style="flex:1"/>
+    </div>
+    <button type="button" onclick="this.parentElement.remove()" class="btn btn-danger btn-xs"><i class="fas fa-times"></i></button>`;
+  optionRows.appendChild(row);
+}
+document.getElementById("addOptionRow").addEventListener("click", () => addOptionRow());
+
+const extraFieldRows = document.getElementById("extraFieldRows");
+function addExtraFieldRow(label = "") {
+  const row = document.createElement("div");
+  row.className = "extra-field-row";
+  row.innerHTML = `
+    <input type="text" name="extra_label" placeholder="e.g. Player ID" value="${label}"/>
+    <button type="button" onclick="this.parentElement.remove()" class="btn btn-danger btn-xs"><i class="fas fa-times"></i></button>`;
+  extraFieldRows.appendChild(row);
+}
+document.getElementById("addExtraFieldRow").addEventListener("click", () => addExtraFieldRow());
+
+let _badgeColorValues = [];
+function renderBadgeColors(raw) {
+  const badges = raw.split(",").map(b => b.trim()).filter(Boolean);
+  const section = document.getElementById("badgeColorsSection");
+  const pickers = document.getElementById("badgeColorPickers");
+  if (!badges.length) { section.style.display = "none"; return; }
+  section.style.display = "block";
+  const existing = _badgeColorValues.slice();
+  pickers.innerHTML = "";
+  _badgeColorValues = badges.map((b, i) => {
+    const col = existing[i] || "#3b82f6";
+    const wrap = document.createElement("label");
+    wrap.style.cssText = "display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--text-muted)";
+    wrap.innerHTML = `<input type="color" value="${col}" style="width:28px;height:28px;border:none;border-radius:6px;cursor:pointer;padding:0;background:none"/> ${b}`;
+    wrap.querySelector("input").addEventListener("input", function() { _badgeColorValues[i] = this.value; syncColors(); });
+    pickers.appendChild(wrap);
+    return col;
+  });
+  syncColors();
+}
+function syncColors() { document.getElementById("f_badgeColors").value = _badgeColorValues.join(","); }
+
+// ── Country picker: searchable checkbox list + selected chips ─────
+const countryCheckboxes = Array.from(document.querySelectorAll('#countryPickerList input[type="checkbox"]'));
+const countrySelectedChips = document.getElementById("countrySelectedChips");
+
+function renderCountryChips() {
+  const checked = countryCheckboxes.filter(cb => cb.checked);
+  countrySelectedChips.innerHTML = checked.length
+    ? checked.map(cb => `<span class="country-chip">${cb.value}<i class="fas fa-times" data-country="${cb.value}"></i></span>`).join("")
+    : `<span style="color:var(--text-dim);font-size:12px">No countries selected — visible everywhere</span>`;
+  countrySelectedChips.querySelectorAll("i[data-country]").forEach(icon => {
+    icon.addEventListener("click", () => {
+      const cb = countryCheckboxes.find(c => c.value === icon.dataset.country);
+      if (cb) { cb.checked = false; renderCountryChips(); }
+    });
+  });
+}
+countryCheckboxes.forEach(cb => cb.addEventListener("change", renderCountryChips));
+
+document.getElementById("countrySearch").addEventListener("input", (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll(".country-picker-item").forEach(item => {
+    item.style.display = item.dataset.country.toLowerCase().includes(q) ? "" : "none";
+  });
+});
+
+document.getElementById("clearCountriesBtn").addEventListener("click", () => {
+  countryCheckboxes.forEach(cb => cb.checked = false);
+  renderCountryChips();
+});
+
+function setSelectedCountries(list) {
+  const set = new Set(list || []);
+  countryCheckboxes.forEach(cb => cb.checked = set.has(cb.value));
+  renderCountryChips();
+}
+renderCountryChips();
+
+document.getElementById("addProductBtn").addEventListener("click", () => {
+  document.getElementById("productModalTitle").textContent = "Add Product";
+  form.action = "/dashboard/products/add";
+  form.reset();
+  optionRows.innerHTML = "";
+  addOptionRow();
+  extraFieldRows.innerHTML = "";
+  document.getElementById("f_imagePreview").style.display = "none";
+  _badgeColorValues = [];
+  renderBadgeColors("");
+  document.getElementById("f_category").value = "";
+  setSelectedCountries([]);
+  overlay.classList.add("active");
+});
+
+document.querySelectorAll(".edit-product-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const p = JSON.parse(btn.dataset.product);
+    document.getElementById("productModalTitle").textContent = "Edit Product";
+    form.action = `/dashboard/products/${p._id}/edit`;
+    document.getElementById("f_name").value = p.name;
+    document.getElementById("f_description").value = p.description || "";
+    document.getElementById("f_productNotes").value = p.productNotes || "";
+    document.getElementById("f_category").value = p.category || "";
+    document.getElementById("f_badges").value = (p.badges||[]).join(", ");
+    document.getElementById("f_sortOrder").value = p.sortOrder || 0;
+    document.getElementById("f_featured").checked = p.featured;
+    document.getElementById("f_active").checked = p.active;
+    document.getElementById("f_stockStatus").value = p.stockStatus || "instock";
+    setSelectedCountries(p.permittedCountries || []);
+    if (p.image) {
+      const prev = document.getElementById("f_imagePreview");
+      prev.src = p.image; prev.style.display = "block";
+    }
+    optionRows.innerHTML = "";
+    (p.options || []).forEach(o => addOptionRow(o.label, o.price));
+    if (!p.options || !p.options.length) addOptionRow();
+    extraFieldRows.innerHTML = "";
+    (p.extraFields || []).forEach(f => addExtraFieldRow(f.label));
+    _badgeColorValues = (p.badgeColors || "").split(",").map(c => c.trim() || "#3b82f6");
+    renderBadgeColors((p.badges||[]).join(", "));
+    overlay.classList.add("active");
+  });
+});
+
+document.getElementById("closeProductModal").addEventListener("click", () => overlay.classList.remove("active"));
+document.getElementById("cancelProductModal").addEventListener("click", () => overlay.classList.remove("active"));
+overlay.addEventListener("click", e => { if (e.target === overlay) overlay.classList.remove("active"); });
+</script>
+
+<%- include('../partials/footer') %>

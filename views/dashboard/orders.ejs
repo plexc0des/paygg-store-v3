@@ -1,0 +1,78 @@
+<%- include('../partials/header', { title: 'Orders — Dashboard' }) %>
+
+<% function statusLabel(o) {
+     if (o.type === 'balance') return o.status;
+     if (o.status === 'awaiting_method' || o.status === 'awaiting_tx') return 'pending';
+     return o.status;
+   } %>
+
+<div class="dash-layout">
+  <%- include('_sidebar') %>
+  <div class="dash-content">
+    <div class="dash-header"><h1>Orders</h1></div>
+    <div class="dash-card">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Type</th><th>Email</th><th>Product / Info</th><th>Extra Info</th><th>Invoice</th><th>Total</th><th>Status</th><th>Date</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            <% orders.forEach(o => { %>
+            <tr>
+              <td><span class="status-badge <%= o.type === 'balance' ? 'status-pending' : 'status-completed' %>"><%= o.type === 'balance' ? 'Balance' : 'Product' %></span></td>
+              <td><%= o.userEmail %></td>
+              <td>
+                <% if (o.type === 'balance') { %>
+                  Balance top-up <% if (o.paymentMethod) { %>(<%= o.paymentMethod %>)<% } %>
+                  <% if (o.cryptoAddress) { %><br/><span style="font-size:11px;color:var(--text-dim);word-break:break-all"><%= o.cryptoAddress %></span><% } %>
+                <% } else { %>
+                  <% if (o.product && o.product.image) { %><img src="<%= o.product.image %>" class="table-thumb" onerror="this.src='/images/placeholder.png'"/><% } %>
+                  <%= o.productName || (o.product && o.product.name) || '—' %>
+                  <% if (o.option) { %><br/><span style="font-size:11px;color:var(--text-dim)"><%= o.option.label %> × <%= o.quantity %></span><% } %>
+                <% } %>
+              </td>
+              <td>
+                <% if (o.extraAnswers && o.extraAnswers.length) { %>
+                  <% o.extraAnswers.forEach(a => { %>
+                    <div style="font-size:12px"><strong><%= a.label %>:</strong> <%= a.value %></div>
+                  <% }) %>
+                <% } else { %>—<% } %>
+              </td>
+              <td>
+                <% if (o.invoiceId) { %>
+                  <div style="font-size:12px;font-weight:800"><%= o.invoiceId %></div>
+                  <% if (o.transactionUid) { %><div style="font-size:11px;color:var(--text-dim);word-break:break-all">TX: <%= o.transactionUid %></div><% } %>
+                <% } else { %>—<% } %>
+              </td>
+              <td><%= o.totalPrice %> <%= o.currency %></td>
+              <td><span class="status-badge status-<%= statusLabel(o) %>"><%= statusLabel(o) %></span></td>
+              <td><%= new Date(o.createdAt).toLocaleDateString('en') %></td>
+              <td>
+                <% if (o.type === 'balance' && o.status !== 'completed') { %>
+                <form method="POST" action="/dashboard/orders/<%= o._id %>/mark-paid" onsubmit="return confirm('Confirm payment received and credit balance?')">
+                  <button type="submit" class="btn btn-primary btn-xs"><i class="fas fa-check"></i> Mark Paid</button>
+                </form>
+                <% } else if (o.type === 'product' && o.status === 'pending') { %>
+                <div class="table-actions">
+                  <form method="POST" action="/dashboard/orders/<%= o._id %>/complete" onsubmit="return confirm('Mark this order as delivered/completed?')">
+                    <button type="submit" class="btn btn-primary btn-xs"><i class="fas fa-check"></i> Complete</button>
+                  </form>
+                  <form method="POST" action="/dashboard/orders/<%= o._id %>/decline" onsubmit="return confirm('Decline this order?')">
+                    <button type="submit" class="btn btn-danger btn-xs"><i class="fas fa-times"></i> Decline</button>
+                  </form>
+                </div>
+                <% } else { %>—<% } %>
+              </td>
+            </tr>
+            <% }) %>
+            <% if (!orders.length) { %>
+            <tr><td colspan="9" class="empty-row">No orders yet</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

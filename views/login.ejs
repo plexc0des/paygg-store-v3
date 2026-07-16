@@ -1,0 +1,62 @@
+<%- include('partials/header', { title: 'Sign In' }) %>
+
+<section class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <img src="<%= settings.siteLogo || '/images/logo.png' %>" alt="<%= settings.metaTitle || 'PayGG' %>" onerror="this.style.display='none'"/>
+      <span class="logo-text">Pay<span>GG</span></span>
+    </div>
+    <h1 class="auth-title">Welcome Back</h1>
+    <p class="auth-sub">Sign in to your account and continue gaming.</p>
+
+    <% if (locals.error) { %>
+    <div class="auth-alert auth-alert-error"><i class="fas fa-exclamation-circle"></i> <%= error %></div>
+    <% } %>
+    <% if (locals.success) { %>
+    <div class="auth-alert auth-alert-success"><i class="fas fa-check-circle"></i> <%= success %></div>
+    <% } %>
+
+    <form method="POST" action="/login" id="loginForm">
+      <div class="form-group">
+        <label>Email or Username</label>
+        <input type="text" name="identifier" placeholder="you@email.com or username" autocomplete="username email" required value="<%= locals.identifier || '' %>"/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <div class="input-icon-wrap">
+          <input type="password" name="password" id="loginPw" placeholder="Your password" autocomplete="current-password" required/>
+          <button type="button" class="toggle-pw" data-target="loginPw"><i class="fas fa-eye"></i></button>
+        </div>
+        <div class="form-hint-row">
+          <a href="/forgot-password" class="forgot-link">Forgot password?</a>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input type="checkbox" name="rememberMe" value="1" style="width:auto;height:auto"/>
+          <span>Remember me</span>
+        </label>
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg btn-full">
+        <i class="fas fa-sign-in-alt"></i> Sign In
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      Don't have an account? <a href="/register">Create one</a>
+    </div>
+  </div>
+</section>
+
+<script>
+document.querySelectorAll(".toggle-pw").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const inp = document.getElementById(btn.dataset.target);
+    if (!inp) return;
+    inp.type = inp.type === "password" ? "text" : "password";
+    btn.querySelector("i").className = inp.type === "password" ? "fas fa-eye" : "fas fa-eye-slash";
+  });
+});
+</script>
+
+<%- include('partials/footer') %>

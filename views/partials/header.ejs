@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="<%= settings.metaColor || '#2563eb' %>"/>
+  <title><%= typeof title !== 'undefined' && title ? title + ' — ' : '' %><%= settings.metaTitle || 'PayGG' %></title>
+  <meta name="description" content="Your #1 Gaming Marketplace — instant digital delivery for game cards, subscriptions, and top-ups."/>
+  <meta property="og:title" content="<%= settings.metaTitle || 'PayGG' %>"/>
+  <meta property="og:image" content="<%= settings.metaBanner || '/images/banner.svg' %>"/>
+  <meta property="og:description" content="Your #1 Gaming Marketplace — instant digital delivery."/>
+  <link rel="icon" href="<%= settings.siteLogo || '/images/logo.png' %>"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <style>:root{--primary:<%= settings.metaColor || '#2563eb' %>}</style>
+</head>
+<body>
+
+<div class="page-transition" id="pageTransition"></div>
+
+<!-- ═══ NAVBAR ══════════════════════════════════════════════ -->
+<nav class="navbar" id="navbar">
+  <div class="nav-inner">
+    <!-- Logo -->
+    <a href="/" class="nav-logo">
+      <img src="<%= settings.siteLogo || '/images/logo.png' %>" alt="<%= settings.metaTitle || 'PayGG' %>"
+           onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+      <span class="logo-text" style="display:none">Pay<span>GG</span></span>
+    </a>
+
+    <!-- Nav links (desktop) -->
+    <div class="nav-links">
+      <a href="/" class="nav-link<%= typeof page!=='undefined'&&page==='home'?' active':'' %>">Home</a>
+      <a href="/products" class="nav-link<%= typeof page!=='undefined'&&page==='products'?' active':'' %>">Products</a>
+      <a href="/support" class="nav-link<%= typeof page!=='undefined'&&page==='support'?' active':'' %>">Support</a>
+    </div>
+
+    <!-- Search -->
+    <div class="nav-search-wrap">
+      <i class="fas fa-search nav-search-icon"></i>
+      <input type="text" id="searchInput" class="nav-search-input" placeholder="Search games, gift cards, top-ups…" autocomplete="off"/>
+      <div class="search-dropdown" id="searchResults"></div>
+    </div>
+
+    <!-- Right actions -->
+    <div class="nav-actions">
+      <% if (locals.currentUser) { %>
+      <a href="/account" class="nav-avatar" title="<%= currentUser.username %>">
+        <% if (currentUser.avatar) { %>
+        <img src="<%= currentUser.avatar %>" alt="<%= currentUser.username %>"/>
+        <% } else { %>
+        <span class="nav-avatar-letter"><%= currentUser.username.charAt(0).toUpperCase() %></span>
+        <% } %>
+        <span class="nav-username"><%= currentUser.username %></span>
+      </a>
+      <% } else { %>
+      <a href="/login" class="btn-nav-login">Log In</a>
+      <a href="/register" class="btn-nav-register">Sign Up</a>
+      <% } %>
+    </div>
+
+    <!-- Hamburger (mobile) -->
+    <button class="nav-hamburger" id="navHamburger" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- Mobile nav drawer -->
+<div class="mobile-nav-overlay" id="mobileNavOverlay"></div>
+<div class="mobile-nav-drawer" id="mobileNavDrawer">
+  <div class="mobile-nav-header">
+    <span class="logo-text">Pay<span>GG</span></span>
+    <button id="mobileNavClose"><i class="fas fa-times"></i></button>
+  </div>
+  <a href="/" class="mobile-nav-link">Home</a>
+  <a href="/products" class="mobile-nav-link">Products</a>
+  <a href="/support" class="mobile-nav-link">Support</a>
+  <% if (locals.currentUser) { %>
+  <a href="/account" class="mobile-nav-link">My Account</a>
+  <a href="/logout" class="mobile-nav-link danger">Logout</a>
+  <% } else { %>
+  <a href="/login" class="mobile-nav-link">Log In</a>
+  <a href="/register" class="mobile-nav-link accent">Sign Up</a>
+  <% } %>
+</div>
+
+<div class="navbar-spacer"></div>
+<main class="page-content">

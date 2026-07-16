@@ -1,0 +1,56 @@
+<%- include('partials/header', { title: 'Products' }) %>
+
+<section class="products-page">
+  <div class="container">
+    <div class="page-hero">
+      <h1 class="page-title"><i class="fas fa-th-large"></i> All Products</h1>
+      <p class="page-sub">Browse our full catalog of game cards, gift cards, and subscriptions.</p>
+    </div>
+
+    <!-- Category Filter -->
+    <% if (categories.length) { %>
+    <div class="cat-filter-bar">
+      <a href="/products" class="cat-pill<%= !activeCategory?' active':'' %>"><i class="fas fa-th"></i> All</a>
+      <% categories.forEach(cat => { %>
+      <a href="/products?cat=<%= encodeURIComponent(cat) %>" class="cat-pill<%= activeCategory===cat?' active':'' %>"><%= cat %></a>
+      <% }) %>
+    </div>
+    <% } %>
+
+    <% if (products.length) { %>
+    <div class="products-grid products-grid-lg">
+      <% products.forEach(p => { %>
+      <a href="/products/<%= p.slug %>" class="product-card">
+        <div class="product-card-img">
+          <img src="<%= p.image || '/images/placeholder.png' %>" alt="<%= p.name %>" loading="lazy" onerror="this.src='/images/placeholder.png'"/>
+          <% if (p.badges && p.badges.length) { %>
+          <div class="product-badges">
+            <% p.badges.slice(0,2).forEach(b => { %><span class="badge"><%= b %></span><% }) %>
+          </div>
+          <% } %>
+          <% if (p.stockStatus === 'outofstock') { %><div class="product-out-badge">Out of Stock</div><% } %>
+        </div>
+        <div class="product-card-body">
+          <% if (p.category) { %><div class="product-category"><%= p.category %></div><% } %>
+          <div class="product-name"><%= p.name %></div>
+          <% if (p.description) { %><div class="product-desc-short"><%= p.description.slice(0,80) %><%= p.description.length>80?'…':'' %></div><% } %>
+          <div class="product-price">
+            <span class="price-from">FROM</span>
+            <span class="price-val">$<%= p.options && p.options.length ? p.options[0].price.toFixed(2) : '—' %></span>
+          </div>
+        </div>
+      </a>
+      <% }) %>
+    </div>
+    <% } else { %>
+    <div class="empty-state">
+      <i class="fas fa-box-open"></i>
+      <p>No products found<% if (activeCategory) { %> in "<%= activeCategory %>"<% } %>.</p>
+      <% if (!locals.currentUser) { %><p class="text-dim">Sign in to see products available in your region.</p><% } %>
+      <a href="/products" class="btn btn-ghost btn-sm mt-16">Clear Filter</a>
+    </div>
+    <% } %>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

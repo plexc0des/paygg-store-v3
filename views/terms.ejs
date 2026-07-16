@@ -1,0 +1,11 @@
+<%- include('partials/header', { title: 'Terms of Use' }) %>
+<section style="padding:40px 0 80px">
+  <div class="container container-narrow">
+    <h1 style="font-size:clamp(24px,4vw,34px);font-weight:900;margin-bottom:8px">Terms of Use</h1>
+    <p style="font-size:13px;color:var(--text-dim);margin-bottom:32px">Last updated: <%= new Date().getFullYear() %></p>
+    <div style="font-size:14px;line-height:1.85;color:var(--text-muted)">
+      <%- (settings.termsContent || '<p>Terms of Use content coming soon. Please check back later.</p>').replace(/\n/g,'<br/>') %>
+    </div>
+  </div>
+</section>
+<%- include('partials/footer') %>

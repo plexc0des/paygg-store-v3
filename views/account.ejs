@@ -1,0 +1,291 @@
+<%- include('partials/header', { title: 'My Account' }) %>
+
+<section class="account-page">
+  <div class="container">
+
+    <!-- Setup banner (shown after registration) -->
+    <% if (locals.setup) { %>
+    <div class="setup-banner">
+      <div class="setup-banner-left">
+        <i class="fas fa-globe"></i>
+        <div>
+          <strong>One last step!</strong>
+          <span>Set your country to see products available in your region.</span>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="showLocationModal()">Set Country</button>
+    </div>
+    <% } %>
+
+    <!-- Profile header -->
+    <div class="account-header">
+      <div class="account-avatar">
+        <% if (user.avatar) { %>
+        <img src="<%= user.avatar %>" alt="<%= user.username %>"/>
+        <% } else { %>
+        <span class="avatar-letter"><%= user.username.charAt(0).toUpperCase() %></span>
+        <% } %>
+      </div>
+      <div class="account-info">
+        <h1 class="account-name"><%= user.username %></h1>
+        <p class="account-email"><%= user.email %></p>
+        <div class="account-meta">
+          <span><i class="fas fa-map-marker-alt"></i> <%= user.location || 'Not set' %></span>
+          <span><i class="fas fa-calendar"></i> Joined <%= new Date(user.createdAt).toLocaleDateString('en', {month:'long',year:'numeric'}) %></span>
+          <% if (user.emailVerified) { %><span class="verified-badge"><i class="fas fa-check-circle"></i> Verified</span><% } %>
+        </div>
+      </div>
+      <div class="account-header-actions">
+        <button class="btn btn-ghost btn-sm" onclick="showLocationModal()"><i class="fas fa-globe"></i> Set Country</button>
+        <a href="/logout" class="btn btn-ghost btn-sm danger"><i class="fas fa-sign-out-alt"></i> Logout</a>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="account-tabs">
+      <button class="acc-tab active" data-tab="orders"><i class="fas fa-box"></i> My Orders</button>
+      <button class="acc-tab" data-tab="notifications"><i class="fas fa-bell"></i> Notifications
+        <% if (locals.unread && unread > 0) { %><span class="tab-badge"><%= unread %></span><% } %>
+      </button>
+      <button class="acc-tab" data-tab="settings"><i class="fas fa-cog"></i> Settings</button>
+    </div>
+
+    <!-- ── ORDERS TAB ── -->
+    <div class="acc-panel active" id="tab-orders">
+      <% if (orders && orders.length) { %>
+      <div class="orders-table-wrap">
+        <table class="orders-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Option</th>
+              <th>Price</th>
+              <th>Status</th>
+              <th>Date</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+          <% orders.forEach(o => { %>
+          <tr class="order-row">
+            <td class="order-product"><%= o.productName || '—' %></td>
+            <td><%= o.option ? o.option.label : '—' %></td>
+            <td class="order-price">$<%= (Number(o.totalPrice)||0).toFixed(2) %></td>
+            <td>
+              <span class="status-badge status-<%= o.status %>"><%= o.status %></span>
+            </td>
+            <td class="order-date"><%= new Date(o.createdAt).toLocaleDateString('en') %></td>
+            <td>
+              <% if (o.status === 'pending') { %>
+              <a href="/checkout/<%= o._id %>" class="btn btn-primary btn-xs">Resume</a>
+              <% } else if (o.deliveryData) { %>
+              <button class="btn btn-ghost btn-xs" onclick="showDelivery('<%= o._id %>')">View Key</button>
+              <% } %>
+            </td>
+          </tr>
+          <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <% } else { %>
+      <div class="empty-state">
+        <i class="fas fa-box-open"></i>
+        <p>No orders yet</p>
+        <a href="/products" class="btn btn-primary btn-sm">Browse Products</a>
+      </div>
+      <% } %>
+    </div>
+
+    <!-- ── NOTIFICATIONS TAB ── -->
+    <div class="acc-panel" id="tab-notifications">
+      <% if (notifications && notifications.length) { %>
+      <div class="notifications-list">
+        <% notifications.forEach(n => { %>
+        <div class="notif-item<%= n.read ? '' : ' unread' %>">
+          <div class="notif-icon notif-<%= n.type || 'info' %>">
+            <i class="fas fa-<%= n.type==='success'?'check-circle':n.type==='warning'?'exclamation-triangle':'info-circle' %>"></i>
+          </div>
+          <div class="notif-body">
+            <p class="notif-text"><%= n.message %></p>
+            <span class="notif-date"><%= new Date(n.createdAt).toLocaleString('en') %></span>
+          </div>
+          <% if (!n.read) { %><span class="notif-dot"></span><% } %>
+        </div>
+        <% }) %>
+      </div>
+      <% } else { %>
+      <div class="empty-state">
+        <i class="fas fa-bell-slash"></i>
+        <p>No notifications yet</p>
+      </div>
+      <% } %>
+    </div>
+
+    <!-- ── SETTINGS TAB ── -->
+    <div class="acc-panel" id="tab-settings">
+      <div class="settings-grid">
+        <div class="settings-card">
+          <h3><i class="fas fa-user"></i> Profile</h3>
+          <div class="setting-row">
+            <span class="setting-label">Username</span>
+            <span class="setting-val"><%= user.username %></span>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Email</span>
+            <span class="setting-val"><%= user.email %></span>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Country</span>
+            <span class="setting-val"><%= user.location || 'Not set' %></span>
+            <button class="btn btn-ghost btn-xs" onclick="showLocationModal()">Change</button>
+          </div>
+        </div>
+        <div class="settings-card">
+          <h3><i class="fas fa-lock"></i> Security</h3>
+          <button class="btn btn-ghost btn-sm" onclick="showChangePwModal()"><i class="fas fa-key"></i> Change Password</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- Location Modal -->
+<div class="modal-overlay" id="locationModalOverlay" style="display:none">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3><i class="fas fa-globe"></i> Set Your Country</h3>
+      <button class="modal-close" onclick="closeLocationModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <p class="modal-note">Choose your country to see products available in your region. Select <strong>Global</strong> to see all products.</p>
+    <form id="locationForm">
+      <div class="form-group">
+        <label>Country</label>
+        <select name="location" id="locationSelect">
+          <option value="Global"<%= (!user.location||user.location==='Global')?' selected':'' %>>🌍 Global (All Products)</option>
+          <% if (typeof countries !== 'undefined') { countries.forEach(c => { %>
+          <option value="<%= c %>"<%= user.location===c?' selected':'' %>><%= c %></option>
+          <% }) } %>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">Save</button>
+    </form>
+  </div>
+</div>
+
+<!-- Change Password Modal -->
+<div class="modal-overlay" id="changePwOverlay" style="display:none">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3><i class="fas fa-key"></i> Change Password</h3>
+      <button class="modal-close" onclick="document.getElementById('changePwOverlay').style.display='none'"><i class="fas fa-times"></i></button>
+    </div>
+    <form id="changePwForm">
+      <div class="form-group">
+        <label>Current Password</label>
+        <input type="password" id="oldPw" required/>
+      </div>
+      <div class="form-group">
+        <label>New Password</label>
+        <input type="password" id="newPw" required minlength="8"/>
+      </div>
+      <div class="form-group">
+        <label>Confirm New Password</label>
+        <input type="password" id="newPw2" required/>
+      </div>
+      <div id="pwAlert" class="auth-alert" style="display:none"></div>
+      <button type="submit" class="btn btn-primary btn-full">Update Password</button>
+    </form>
+  </div>
+</div>
+
+<!-- Delivery Key Modal -->
+<div class="modal-overlay" id="deliveryOverlay" style="display:none">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3><i class="fas fa-key"></i> Your Product Key</h3>
+      <button class="modal-close" onclick="document.getElementById('deliveryOverlay').style.display='none'"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="delivery-key-box" id="deliveryKeyBox"></div>
+    <button class="btn btn-ghost btn-full mt-8" onclick="copyDeliveryKey()"><i class="fas fa-copy"></i> Copy Key</button>
+  </div>
+</div>
+
+<script>
+// Tabs
+document.querySelectorAll(".acc-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".acc-tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".acc-panel").forEach(p => p.classList.remove("active"));
+    tab.classList.add("active");
+    const panel = document.getElementById("tab-" + tab.dataset.tab);
+    if (panel) panel.classList.add("active");
+  });
+});
+
+// Location Modal
+function showLocationModal() {
+  document.getElementById("locationModalOverlay").style.display = "flex";
+}
+function closeLocationModal() {
+  document.getElementById("locationModalOverlay").style.display = "none";
+}
+document.getElementById("locationModalOverlay").addEventListener("click", (e) => {
+  if (e.target === document.getElementById("locationModalOverlay")) closeLocationModal();
+});
+document.getElementById("locationForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const location = document.getElementById("locationSelect").value;
+  const btn = e.target.querySelector("button[type=submit]");
+  btn.disabled = true; btn.textContent = "Saving…";
+  try {
+    const res  = await fetch("/account/location", { method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:`location=${encodeURIComponent(location)}` });
+    const data = await res.json();
+    if (data.ok) { window.location.reload(); } else { alert(data.message || "Failed to save."); }
+  } catch { alert("Network error."); }
+  btn.disabled = false; btn.textContent = "Save";
+});
+
+// Change Password Modal
+function showChangePwModal() { document.getElementById("changePwOverlay").style.display = "flex"; }
+document.getElementById("changePwForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const alert = document.getElementById("pwAlert");
+  const old = document.getElementById("oldPw").value;
+  const nw  = document.getElementById("newPw").value;
+  const nw2 = document.getElementById("newPw2").value;
+  if (nw !== nw2) { alert.textContent = "Passwords don't match."; alert.className = "auth-alert auth-alert-error"; alert.style.display = ""; return; }
+  const btn = e.target.querySelector("button[type=submit]");
+  btn.disabled = true; btn.textContent = "Updating…";
+  try {
+    const res  = await fetch("/account/password", { method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:`oldPassword=${encodeURIComponent(old)}&newPassword=${encodeURIComponent(nw)}` });
+    const data = await res.json();
+    if (data.ok) { alert.textContent = "Password changed!"; alert.className = "auth-alert auth-alert-success"; alert.style.display = ""; document.getElementById("changePwForm").reset(); }
+    else { alert.textContent = data.message || "Failed."; alert.className = "auth-alert auth-alert-error"; alert.style.display = ""; }
+  } catch { alert.textContent = "Network error."; alert.className = "auth-alert auth-alert-error"; alert.style.display = ""; }
+  btn.disabled = false; btn.textContent = "Update Password";
+});
+
+// Delivery modal
+const DELIVERY_DATA = <%- JSON.stringify(orders ? orders.filter(o=>o.deliveryData).reduce((acc,o)=>(acc[o._id]=o.deliveryData, acc), {}) : {}) %>;
+function showDelivery(id) {
+  const data = DELIVERY_DATA[id];
+  const box  = document.getElementById("deliveryKeyBox");
+  if (!box) return;
+  box.textContent = typeof data === "object" ? JSON.stringify(data, null, 2) : (data || "No key data.");
+  document.getElementById("deliveryOverlay").style.display = "flex";
+}
+function copyDeliveryKey() {
+  const box = document.getElementById("deliveryKeyBox");
+  if (!box) return;
+  navigator.clipboard.writeText(box.textContent).catch(()=>{});
+  const btn = document.querySelector("#deliveryOverlay .btn-ghost");
+  if (btn) { btn.innerHTML = '<i class="fas fa-check"></i> Copied!'; setTimeout(()=>{ btn.innerHTML = '<i class="fas fa-copy"></i> Copy Key'; }, 2000); }
+}
+
+// Auto-open notifications if unread
+<% if (locals.tab === 'notifications') { %>document.querySelector('[data-tab="notifications"]')?.click();<% } %>
+<% if (locals.setup) { %>showLocationModal();<% } %>
+</script>
+
+<%- include('partials/footer') %>
